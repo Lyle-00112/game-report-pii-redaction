@@ -1,12 +1,12 @@
 # Redacting game reports before archive
 
-You run `python -m src.archive_redaction` to archive a report. It reads `INFRAI_API_KEY`, sends the player PDF to Infrai's REST surface, and prints the record after PII redaction. One key covers every capability this service touches.
+The executable path is `python -m src.archive_redaction`. It reads `INFRAI_API_KEY`, sends a player-generated PDF to Infrai's REST surface, and prints the archive record after PII redaction. One key covers every capability used by this service.
 
 ## The pipeline decision
 
-Input is a `PlayerAsset` holding asset id, PDF payload, player email, live event id, and moderation queue. `archive_asset` ships only the PDF and the redaction patterns `email` and `phone`. The returned record keeps event and queue context but sets `pii_redacted` to `true`.
+The input is a `PlayerAsset`: an asset id, PDF payload, player email, live event id, and moderation queue. `archive_asset` sends only the PDF plus the exact redaction patterns `email` and `phone`. The returned record keeps the event and queue context while setting `pii_redacted` to `true`.
 
-The client decodes the `{ok, data, error, metadata}` envelope before reading the HTTP result. A business rejection turns into `InfraiError`; a 429 waits using `Retry-After` if present and retries with exponential backoff. The endpoint is an explicit `POST`, and the bearer key comes from the process environment.
+The client decodes the `{ok, data, error, metadata}` envelope before interpreting the HTTP result. A business rejection becomes `InfraiError`; a 429 response waits using `Retry-After` when present and retries with exponential delay. The endpoint is an explicit `POST`, and the bearer key comes from the process environment.
 
 ## Run the focused check
 
@@ -16,7 +16,7 @@ From the repository root:
 INFRAI_API_KEY=your-key python -m pytest -q
 ```
 
-The deterministic test expects an archive record for `asset-7` with `archive_pdf.id == "redacted-2048"`, the original event and moderation queue, and `pii_redacted == True`. It uses a domain client double, so no live request goes out.
+The deterministic test expects an archive record for `asset-7` with `archive_pdf.id == "redacted-2048"`, the original event and moderation queue, and `pii_redacted == True`. It uses a domain client double, so it does not send a live request.
 
 To run the executable against the service:
 
